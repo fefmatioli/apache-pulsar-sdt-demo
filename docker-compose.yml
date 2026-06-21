@@ -1,0 +1,58 @@
+# =====================================================================
+# Docker Compose para subir o Apache Pulsar em modo STANDALONE.
+#
+# O modo standalone empacota, em um único processo/container, todos os
+# componentes que normalmente seriam distribuídos em um cluster:
+#   - ZooKeeper  (coordenação/metadados)
+#   - BookKeeper (armazenamento durável das mensagens - "bookies")
+#   - Broker     (serviço que atende producers e consumers)
+#
+# Isso é IDEAL para uma demonstração acadêmica: simples de subir, mas
+# preservando a API e os conceitos do Pulsar real.
+#
+# Subir:   docker compose up -d
+# Parar:   docker compose down
+# Logs:    docker compose logs -f pulsar
+# =====================================================================
+
+services:
+  pulsar:
+    # Imagem OFICIAL do Apache Pulsar (versão fixada para reprodutibilidade).
+    image: apachepulsar/pulsar:3.3.1
+    container_name: pulsar-standalone
+
+    # Reinicia o container caso ele caia (útil durante a apresentação).
+    restart: unless-stopped
+
+    # Limita a memória da JVM do Pulsar para caber em máquinas modestas.
+    # (Heap inicial 512MB, máximo 1GB, mais memória direta para o BookKeeper.)
+    environment:
+      - PULSAR_MEM=-Xms512m -Xmx1g -XX:MaxDirectMemorySize=1g
+
+    # Sobe o Pulsar em modo standalone.
+    command: bin/pulsar standalone
+
+    ports:
+      # 6650 -> protocolo binário do Pulsar (usado pelo cliente Python).
+      - "6650:6650"
+      # 8080 -> API REST de administração + métricas (pulsar-admin, health).
+      - "8080:8080"
+
+    # Persiste dados e configurações do Pulsar em volumes nomeados,
+    # para que o backlog/mensagens sobrevivam a reinícios do container.
+    volumes:
+      - pulsar-data:/pulsar/data
+      - pulsar-conf:/pulsar/conf
+
+    # Verifica a saúde do broker. O dashboard/scripts podem esperar o
+    # status "healthy" antes de produzir/consumir mensagens.
+    healthcheck:
+      test: ["CMD", "bin/pulsar-admin", "brokers", "healthcheck"]
+      interval: 15s
+      timeout: 15s
+      retries: 15
+      start_period: 40s
+
+volumes:
+  pulsar-data:
+  pulsar-conf:

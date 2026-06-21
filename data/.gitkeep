@@ -1,0 +1,3 @@
+# Este arquivo existe apenas para manter a pasta data/ no controle de versão.
+# O banco SQLite (pulsar_demo.db) será criado aqui automaticamente ao
+# rodar os consumidores. Os arquivos *.db NÃO devem ser versionados.

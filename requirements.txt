@@ -1,0 +1,15 @@
+# =====================================================================
+# Dependências Python da demonstração "Monitoramento distribuído de
+# sensores com Apache Pulsar".
+#
+# Mantemos a lista curta e justificada para fins didáticos:
+#   - pulsar-client : cliente oficial do Apache Pulsar (producer/consumer)
+#   - python-dotenv : carrega configurações a partir de um arquivo .env
+#   - streamlit     : dashboard web simples para apoio à apresentação
+#   - pandas        : leitura/manipulação dos dados do SQLite no dashboard
+# =====================================================================
+
+pulsar-client>=3.5.0
+python-dotenv>=1.0.0
+streamlit>=1.33.0
+pandas>=2.1.0

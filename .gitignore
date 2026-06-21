@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Configuração local (não versionar credenciais/ajustes locais)
+.env
+
+# Banco SQLite gerado em tempo de execução (mantém a pasta, ignora os dados)
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# Sistema operacional / IDEs
+.DS_Store
+.idea/
+.vscode/
