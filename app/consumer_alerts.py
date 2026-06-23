@@ -1,29 +1,3 @@
-"""
-consumer_alerts.py
-==================
-
-CONSUMER de ALERTAS.
-
-Ponto conceitual CENTRAL da demonstração:
-    Este consumidor lê o MESMO tópico que o consumidor de métricas, porém
-    usando uma SUBSCRIPTION DIFERENTE (`alerts-sub`). Como cada subscription
-    tem seu próprio cursor, AMBOS os consumidores recebem uma cópia completa
-    e independente do fluxo de eventos.
-
-    => Mesmo tópico, finalidades diferentes, sem que um interfira no outro.
-       O producer não sabe que este consumidor existe (desacoplamento).
-
-Responsabilidade:
-    Para cada leitura recebida, decidir se ela é um ALERTA (temperatura alta
-    ou umidade baixa). Se for, grava na tabela `alerts`. Em qualquer caso
-    (alerta OU normal), CONFIRMA (ack) a mensagem, pois do ponto de vista
-    deste consumidor o evento já foi avaliado.
-
-Execução:
-    python -m app.consumer_alerts
-    (encerre com Ctrl+C — o encerramento é limpo)
-"""
-
 import pulsar
 
 from app import config, database
@@ -34,7 +8,6 @@ logger = get_logger("alerts")
 
 
 def run() -> None:
-    """Loop principal do consumidor de alertas."""
     logger.info(config.summary())
 
     database.init_db()
@@ -52,7 +25,6 @@ def run() -> None:
     try:
         client = create_client(logger)
 
-        # Subscription INDEPENDENTE do consumidor de métricas (alerts-sub).
         consumer = client.subscribe(
             topic=config.TOPIC_NAME,
             subscription_name=config.ALERTS_SUBSCRIPTION,
@@ -61,13 +33,9 @@ def run() -> None:
             initial_position=pulsar.InitialPosition.Earliest,
         )
         logger.info(
-            "Inscrito no tópico '%s' com a subscription '%s' (Exclusive).",
+            "Inscrito no tópico '%s' com subscription '%s'.",
             config.TOPIC_NAME,
             config.ALERTS_SUBSCRIPTION,
-        )
-        logger.info(
-            "OBS.: este consumidor é INDEPENDENTE do consumer_metrics — "
-            "mesma origem (tópico), subscription diferente."
         )
         logger.info("Aguardando mensagens... (Ctrl+C para encerrar)")
 
@@ -80,14 +48,12 @@ def run() -> None:
             try:
                 reading = SensorReading.from_bytes(msg.data())
 
-                # Avalia se a leitura viola algum limiar.
                 reason = reading.alert_reason(
                     config.ALERT_TEMPERATURE_THRESHOLD,
                     config.ALERT_HUMIDITY_THRESHOLD,
                 )
 
                 if reason is not None:
-                    # É um alerta: persiste e destaca no terminal.
                     database.insert_alert(reading, reason)
                     alerts_found += 1
                     logger.warning(
@@ -99,14 +65,12 @@ def run() -> None:
                         reason,
                     )
                 else:
-                    # Evento normal: apenas registra que foi avaliado.
                     logger.info(
                         "[%s] %s | normal (sem alerta)",
                         short_id(reading.event_id),
                         reading.sensor_id,
                     )
 
-                # ACK em AMBOS os casos: o evento já foi avaliado por este consumidor.
                 consumer.acknowledge(msg)
                 processed += 1
 

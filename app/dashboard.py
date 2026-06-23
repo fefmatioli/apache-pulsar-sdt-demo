@@ -1,22 +1,3 @@
-"""
-dashboard.py
-============
-
-DASHBOARD em Streamlit para visualizar, em tempo de apresentação, os dados
-que os consumidores gravaram no SQLite.
-
-Importante: o dashboard NÃO se conecta ao Pulsar. Ele apenas LÊ o banco
-SQLite alimentado pelos consumidores. Isso reforça uma ideia de arquitetura
-orientada a eventos: o Pulsar desacopla a INGESTÃO (producer -> consumers)
-da VISUALIZAÇÃO (consumers -> banco -> dashboard).
-
-Como executar:
-    streamlit run app/dashboard.py
-
-O dashboard funciona mesmo sem dados (mostra uma mensagem amigável) e possui
-um botão de atualização para recarregar os números durante a demo.
-"""
-
 import sqlite3
 
 import pandas as pd
@@ -25,27 +6,17 @@ import streamlit as st
 from app import config
 
 
-# ---------------------------------------------------------------------------
-# Acesso aos dados
-# ---------------------------------------------------------------------------
 def load_table(query: str) -> pd.DataFrame:
-    """
-    Executa uma consulta e devolve um DataFrame. Se o banco ainda não existir
-    (nenhum consumidor rodou), devolve um DataFrame vazio em vez de quebrar.
-    """
     db_path = config.DATABASE_PATH
     if not db_path.exists():
         return pd.DataFrame()
     try:
         with sqlite3.connect(str(db_path)) as conn:
             return pd.read_sql_query(query, conn)
-    except Exception:  # noqa: BLE001 (tabela pode ainda não existir)
+    except Exception:  # noqa: BLE001
         return pd.DataFrame()
 
 
-# ---------------------------------------------------------------------------
-# Página
-# ---------------------------------------------------------------------------
 st.set_page_config(page_title="Pulsar • Monitoramento de Sensores", page_icon="📡", layout="wide")
 
 st.title("📡 Monitoramento Distribuído de Sensores com Apache Pulsar")
@@ -54,7 +25,6 @@ st.caption(
     "consumidores (métricas e alertas)."
 )
 
-# Barra lateral: informações e botão de atualização.
 with st.sidebar:
     st.header("⚙️ Sobre a demo")
     st.markdown(
@@ -70,12 +40,10 @@ with st.sidebar:
         st.rerun()
     st.caption("Clique para recarregar após publicar novas mensagens.")
 
-# Carrega os dados (sempre frescos a cada execução/rerun).
 readings = load_table("SELECT * FROM readings ORDER BY id DESC")
 metrics = load_table("SELECT * FROM sensor_metrics ORDER BY sensor_id ASC")
 alerts = load_table("SELECT * FROM alerts ORDER BY id DESC")
 
-# Caso ainda não exista nenhum dado, orienta a estudante de forma amigável.
 if readings.empty and metrics.empty and alerts.empty:
     st.info(
         "Nenhum dado ainda. 👀\n\n"
@@ -87,9 +55,6 @@ if readings.empty and metrics.empty and alerts.empty:
     )
     st.stop()
 
-# ---------------------------------------------------------------------------
-# Cartões de métricas (KPIs)
-# ---------------------------------------------------------------------------
 total_readings = len(readings)
 total_sensors = readings["sensor_id"].nunique() if not readings.empty else 0
 total_alerts = len(alerts)
@@ -103,9 +68,6 @@ col4.metric("🕒 Última atualização", str(last_update)[11:19] if last_update
 
 st.divider()
 
-# ---------------------------------------------------------------------------
-# Gráficos
-# ---------------------------------------------------------------------------
 g1, g2 = st.columns(2)
 
 with g1:
@@ -126,9 +88,6 @@ with g2:
 
 st.divider()
 
-# ---------------------------------------------------------------------------
-# Tabelas
-# ---------------------------------------------------------------------------
 st.subheader("🧾 Métricas por sensor")
 if not metrics.empty:
     st.dataframe(
