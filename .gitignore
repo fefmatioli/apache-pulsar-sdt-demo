@@ -13,6 +13,9 @@ data/*.db
 data/*.db-wal
 data/*.db-shm
 
+# Documentação pessoal de estudo (roteiros, slides, plano B, etc.)
+docs/
+
 # Sistema operacional / IDEs
 .DS_Store
 .idea/
